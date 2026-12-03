@@ -1,458 +1,430 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#171a20">
-<title>Forklift BLE Controller</title>
+<title>ESP32 ESC Controller</title>
+
 <style>
-:root { color-scheme:dark; --bg:#171a20; --panel:#242a33; --muted:#aab3c0; --accent:#55d69e; --danger:#ff7777; --warn:#f3b45c; }
-* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-html, body { height:100%; margin:0; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:#f5f7fa;
-  font-family:system-ui,Arial,sans-serif; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
-body { display:flex; flex-direction:column; height:100dvh;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+:root {
+  color-scheme: dark;
+  --bg: #171a20;
+  --panel: #242a33;
+  --accent: #55d69e;
+  --danger: #e96d6d;
+  --muted: #aab3c0;
+}
 
-/* ---------- top bar ---------- */
-header { display:flex; align-items:center; gap:8px; padding:6px 12px; background:var(--panel); flex:none; }
-header h1 { font-size:14px; letter-spacing:1.5px; margin:0 6px 0 0; }
-.dot { width:10px; height:10px; border-radius:50%; background:var(--danger); flex:none; }
-.dot.on { background:var(--accent); }
-#status { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.pill { font-size:11px; letter-spacing:1px; padding:3px 9px; border-radius:999px; background:#2f3743; color:var(--muted); flex:none; }
-.pill.ok { background:#1f4d3a; color:var(--accent); }
-.pill.locked { background:#5a4420; color:var(--warn); }
-.spacer { flex:1; }
-button { border:0; border-radius:10px; padding:9px 14px; color:#10151b; background:var(--accent); font-weight:750; font-size:13px; touch-action:manipulation; }
-button:disabled { opacity:.45; }
-button.secondary { color:#fff; background:#46505e; }
-button.stop { background:#e96d6d; color:#1a1010; font-size:18px; padding:14px 26px; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
-/* ---------- main layout ---------- */
-main { flex:1; min-height:0; display:flex; align-items:center; justify-content:space-between; padding:8px 22px; gap:12px; }
-.zone { display:flex; flex-direction:column; align-items:center; gap:6px; flex:none; }
-.zone .label { font-size:11px; letter-spacing:1.5px; color:var(--muted); }
+body {
+  margin: 0;
+  height: 100dvh;
+  background: var(--bg);
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
-.track { position:relative; background:var(--panel); border-radius:44px; touch-action:none; transition:opacity .2s; }
-.track::before { content:""; position:absolute; background:#3a4350; }
-.track.locked { opacity:.45; }
-.vtrack { width:84px; height:min(60dvh, 250px); }
-.vtrack::before { left:14px; right:14px; top:50%; height:2px; }
-.htrack { height:84px; width:min(38vw, 330px); }
-.htrack::before { top:14px; bottom:14px; left:50%; width:2px; }
-.track .tag { position:absolute; font-size:10px; letter-spacing:1px; color:#6f7a89; pointer-events:none; }
-.vtrack .tag { left:0; right:0; text-align:center; }
-.vtrack .tag.a { top:10px; } .vtrack .tag.b { bottom:10px; }
-.htrack .tag { top:50%; transform:translateY(-50%); }
-.htrack .tag.a { left:14px; } .htrack .tag.b { right:14px; }
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--panel);
+}
 
-.knob { position:absolute; width:64px; height:64px; border-radius:50%; background:var(--accent);
-  box-shadow:0 3px 10px rgba(0,0,0,.45); pointer-events:none; }
-.vtrack .knob { left:10px; top:0; }
-.htrack .knob { top:10px; left:0; }
-.track.reverse .knob { background:var(--warn); }
+h1 {
+  font-size: 15px;
+  letter-spacing: 1px;
+  margin: 0;
+}
 
-/* ---------- centre column ---------- */
-.center { flex:1; min-width:0; max-width:360px; display:flex; flex-direction:column; align-items:center; gap:10px; }
-.readouts { display:flex; gap:22px; }
-.readouts div { text-align:center; }
-.readouts small { display:block; font-size:10px; letter-spacing:1.5px; color:var(--muted); }
-.readouts b { font-size:22px; color:var(--accent); font-variant-numeric:tabular-nums; }
-#tVal.reverse { color:var(--warn); }
-.view { width:100%; display:flex; flex-direction:column; align-items:center; gap:8px; }
-.view[hidden] { display:none; }
-.toggle { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
-.toggle input { width:18px; height:18px; accent-color:var(--accent); }
+#status {
+  color: var(--muted);
+  font-size: 12px;
+}
 
-.grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 16px; width:100%; }
-.setting label { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
-.setting b { color:var(--accent); font-variant-numeric:tabular-nums; }
-.setting input { width:100%; height:30px; margin:0; accent-color:var(--accent); }
-.row { display:flex; gap:8px; }
+.spacer {
+  flex: 1;
+}
 
-/* ---------- portrait warning ---------- */
-#rotate { display:none; position:fixed; inset:0; z-index:10; background:var(--bg); align-items:center; justify-content:center;
-  flex-direction:column; gap:10px; text-align:center; padding:30px; font-size:18px; }
-#rotate small { color:var(--muted); font-size:13px; }
-@media (orientation:portrait) { #rotate { display:flex; } }
+button {
+  border: none;
+  border-radius: 9px;
+  padding: 11px 15px;
+  font-weight: bold;
+  background: var(--accent);
+  color: #10151b;
+}
+
+button.secondary {
+  background: #46505e;
+  color: white;
+}
+
+button.stop {
+  background: var(--danger);
+  font-size: 22px;
+  padding: 18px 35px;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+#dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+#dot.connected {
+  background: var(--accent);
+}
+
+#armStatus {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #5a4420;
+  color: #f3b45c;
+  font-size: 11px;
+}
+
+#armStatus.armed {
+  background: #1f4d3a;
+  color: var(--accent);
+}
+
+main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 45px;
+  padding: 15px;
+}
+
+.throttleArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+.track {
+  height: min(65dvh, 350px);
+  width: 100px;
+  border-radius: 50px;
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+input[type="range"] {
+  appearance: slider-vertical;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 65px;
+  height: 90%;
+  accent-color: var(--accent);
+  touch-action: none;
+}
+
+.readout {
+  font-size: 38px;
+  font-weight: bold;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  max-width: 220px;
+}
+
+@media (orientation: portrait) {
+  main {
+    gap: 15px;
+  }
+
+  .track {
+    height: 55dvh;
+    width: 85px;
+  }
+
+  header {
+    flex-wrap: wrap;
+  }
+}
 </style>
 </head>
+
 <body>
 
 <header>
-  <h1>FORKLIFT</h1>
-  <span class="dot" id="dot"></span>
-  <span id="status">Not connected</span>
-  <span class="pill" id="armPill">-</span>
+  <h1>ESC CONTROLLER</h1>
+  <span id="dot"></span>
+  <span id="status">Disconnected</span>
+  <span id="armStatus">LOCKED</span>
   <span class="spacer"></span>
   <button id="connectButton">CONNECT</button>
-  <button id="disconnectButton" class="secondary" disabled>DISCONNECT</button>
-  <button id="fsButton" class="secondary">FULLSCREEN</button>
+  <button id="disconnectButton" class="secondary" disabled>
+    DISCONNECT
+  </button>
 </header>
 
 <main>
-  <section class="zone">
-    <div class="label">THROTTLE</div>
-    <div class="track vtrack" id="throttleTrack">
-      <span class="tag a">FWD</span><span class="tag b">REV</span>
-      <div class="knob" id="throttleKnob"></div>
+
+  <section class="throttleArea">
+    <div class="label">FORWARD THROTTLE</div>
+
+    <div class="track">
+      <input
+        id="throttle"
+        type="range"
+        min="0"
+        max="100"
+        value="0"
+        step="1"
+      >
+    </div>
+
+    <div class="readout" id="throttleValue">0%</div>
+    <div class="label">RELEASE TO STOP</div>
+  </section>
+
+  <section class="controls">
+    <button class="stop" id="stopButton">STOP</button>
+
+    <div class="note">
+      Keep throttle at zero when connecting.
+      Wait for the ESC to arm before applying throttle.
     </div>
   </section>
 
-  <section class="center">
-    <div class="readouts">
-      <div><small>THROTTLE</small><b id="tVal">0%</b></div>
-      <div><small>STEER</small><b id="sVal">90°</b></div>
-    </div>
-
-    <div class="view" id="controlsView">
-      <button class="stop" id="stopButton">STOP</button>
-      <button class="secondary" id="centreButton">CENTRE STEERING</button>
-      <label class="toggle"><input type="checkbox" id="holdThrottle"> Hold throttle on release</label>
-      <button class="secondary" id="settingsButton">SETTINGS</button>
-    </div>
-
-    <div class="view" id="settingsView" hidden>
-      <div class="grid">
-        <div class="setting"><label>Steering trim <b id="trimVal"></b></label>
-          <input type="range" id="trim" min="-30" max="30" step="1"></div>
-        <div class="setting"><label>Max throttle <b id="maxThrVal"></b></label>
-          <input type="range" id="maxThr" min="10" max="100" step="5"></div>
-        <div class="setting"><label>Left limit <b id="leftVal"></b></label>
-          <input type="range" id="left" min="5" max="70" step="1"></div>
-        <div class="setting"><label>Right limit <b id="rightVal"></b></label>
-          <input type="range" id="right" min="5" max="70" step="1"></div>
-      </div>
-      <div class="row">
-        <button class="secondary" id="resetButton">RESET</button>
-        <button id="doneButton">DONE</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="zone">
-    <div class="label">STEERING</div>
-    <div class="track htrack" id="steerTrack">
-      <span class="tag a">LEFT</span><span class="tag b">RIGHT</span>
-      <div class="knob" id="steerKnob"></div>
-    </div>
-  </section>
 </main>
-
-<div id="rotate">
-  <div style="font-size:42px">⟳</div>
-  Rotate your phone to landscape
-  <small>Or tap FULLSCREEN once in landscape to lock it.</small>
-</div>
 
 <script>
 const SERVICE_UUID = "12345678-1234-1234-1234-123456789200";
 const RX_UUID      = "12345678-1234-1234-1234-123456789201";
 const TX_UUID      = "12345678-1234-1234-1234-123456789202";
 
-// Set to true if steering turns the wrong way.
-const INVERT_STEERING = false;
-// Stick values closer to centre than this snap to exactly 0 / centre.
-const DEADZONE = 0.05;
-
 const $ = id => document.getElementById(id);
-const statusEl = $("status"), dot = $("dot"), armPill = $("armPill");
-const connectButton = $("connectButton"), disconnectButton = $("disconnectButton");
-const tVal = $("tVal"), sVal = $("sVal");
-const throttleTrack = $("throttleTrack"), steerTrack = $("steerTrack");
 
-let device = null, rxCharacteristic = null, txCharacteristic = null;
+let device = null;
+let server = null;
+let rx = null;
+let tx = null;
 let connected = false;
+
+let throttleTarget = 0;
+let throttleSent = null;
 let writeQueue = Promise.resolve();
-let pending = 0;
-let wakeLock = null;
 
-let tTarget = 0, sTarget = 90;     // what the sticks currently ask for
-let tSent = null, sSent = null;    // what we last queued to the ESP32
-
-/* ---------- saved settings ---------- */
-const STORE_KEY = "forkliftSettings";
-const DEFAULTS = { trim: 0, left: 40, right: 40, maxThr: 50 };
-let settings = { ...DEFAULTS };
-try {
-  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-  if (saved) settings = { ...DEFAULTS, ...saved };
-} catch (e) { /* storage unavailable */ }
-
-function saveSettings() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) {}
+function status(message, isConnected = false) {
+  $("status").textContent = message;
+  $("dot").classList.toggle("connected", isConnected);
 }
 
-/* ---------- status ---------- */
-function setStatus(message, good = false) {
-  statusEl.textContent = message;
-  dot.classList.toggle("on", good);
+function setArmed(armed) {
+  $("armStatus").textContent = armed ? "ARMED" : "LOCKED";
+  $("armStatus").classList.toggle("armed", armed);
 }
 
-function setArmed(isArmed) {
-  armPill.textContent = !connected ? "-" : (isArmed ? "ARMED" : "LOCKED");
-  armPill.className = "pill" + (!connected ? "" : (isArmed ? " ok" : " locked"));
-  throttleTrack.classList.toggle("locked", connected && !isArmed);
+function setThrottle(value) {
+  throttleTarget = Math.max(0, Math.min(100, Number(value)));
+  $("throttleValue").textContent = throttleTarget + "%";
 }
 
-/* ---------- BLE writes ---------- */
-function queueWrite(message, force = false) {
-  if (!connected || !rxCharacteristic) return false;
-  if (pending > 6 && !force) return false;
+function sendCommand(message) {
+  if (!connected || !rx) return;
+
   const bytes = new TextEncoder().encode(message);
-  pending++;
+
   writeQueue = writeQueue.then(async () => {
-    if (!connected || !rxCharacteristic) return;
-    if (rxCharacteristic.writeValueWithoutResponse) {
-      await rxCharacteristic.writeValueWithoutResponse(bytes);
+    if (!connected || !rx) return;
+
+    if (rx.writeValueWithoutResponse) {
+      await rx.writeValueWithoutResponse(bytes);
     } else {
-      await rxCharacteristic.writeValue(bytes);
+      await rx.writeValue(bytes);
     }
-  }).catch(err => {
-    console.error("BLE write failed:", err);
-    setStatus("Write failed - reconnect if needed");
-  }).finally(() => { pending--; });
-  return true;
-}
-
-// Send changed values at most ~25 times a second.
-setInterval(() => {
-  if (!connected) return;
-  if (tTarget !== tSent && queueWrite("T:" + tTarget)) tSent = tTarget;
-  if (sTarget !== sSent && queueWrite("S:" + sTarget)) sSent = sTarget;
-}, 40);
-
-// Heartbeat: re-send both values so the failsafe stays happy and dropped packets self-correct.
-setInterval(() => {
-  if (!connected) return;
-  tSent = null; sSent = null;
-  queueWrite("PING");
-}, 300);
-
-/* ---------- touch sticks ---------- */
-function makeAxis(track, knob, vertical, onValue, springBack) {
-  let activeId = null;
-  let value = 0;
-
-  const knobSize = () => knob.offsetWidth;
-
-  function place(v) {
-    const rect = track.getBoundingClientRect();
-    const size = vertical ? rect.height : rect.width;
-    const usable = Math.max(0, size - knobSize());
-    const pos = vertical ? (1 - v) / 2 : (v + 1) / 2;
-    knob.style[vertical ? "top" : "left"] = (pos * usable) + "px";
-  }
-
-  function apply(v) {
-    if (Math.abs(v) < DEADZONE) v = 0;
-    value = v;
-    place(v);
-    onValue(v);
-  }
-
-  function fromEvent(e) {
-    const rect = track.getBoundingClientRect();
-    const size = vertical ? rect.height : rect.width;
-    const usable = Math.max(1, size - knobSize());
-    const p = vertical ? e.clientY - rect.top : e.clientX - rect.left;
-    const pos = Math.min(1, Math.max(0, (p - knobSize() / 2) / usable));
-    return vertical ? 1 - 2 * pos : 2 * pos - 1;
-  }
-
-  track.addEventListener("pointerdown", e => {
-    if (activeId !== null) return;
-    activeId = e.pointerId;
-    track.setPointerCapture(activeId);
-    apply(fromEvent(e));
-    e.preventDefault();
-  });
-  track.addEventListener("pointermove", e => {
-    if (e.pointerId === activeId) apply(fromEvent(e));
-  });
-  const release = e => {
-    if (e.pointerId !== activeId) return;
-    activeId = null;
-    if (springBack()) apply(0);
-  };
-  track.addEventListener("pointerup", release);
-  track.addEventListener("pointercancel", release);
-
-  window.addEventListener("resize", () => place(value));
-  window.addEventListener("orientationchange", () => setTimeout(() => place(value), 200));
-
-  return { set: apply, get: () => value, refresh: () => place(value) };
-}
-
-// Stick (-1..1) -> servo angle, using trim and per-side limits.
-function steerAngle(v) {
-  const travel = v < 0 ? v * settings.left : v * settings.right;   // degrees from centre
-  const offset = INVERT_STEERING ? -travel : travel;
-  return Math.round(Math.min(180, Math.max(0, 90 + settings.trim + offset)));
-}
-
-const throttleAxis = makeAxis(throttleTrack, $("throttleKnob"), true, v => {
-  tTarget = Math.round(v * settings.maxThr);
-  tVal.textContent = tTarget + "%";
-  tVal.classList.toggle("reverse", tTarget < 0);
-  throttleTrack.classList.toggle("reverse", tTarget < 0);
-}, () => !$("holdThrottle").checked);
-
-const steerAxis = makeAxis(steerTrack, $("steerKnob"), false, v => {
-  sTarget = steerAngle(v);
-  sVal.textContent = sTarget + "°";
-}, () => true);
-
-requestAnimationFrame(() => { throttleAxis.set(0); steerAxis.set(0); });
-
-/* ---------- settings panel ---------- */
-const settingDefs = {
-  trim:   { el: $("trim"),   out: $("trimVal"),   fmt: v => (v > 0 ? "+" : "") + v + "°" },
-  maxThr: { el: $("maxThr"), out: $("maxThrVal"), fmt: v => v + "%" },
-  left:   { el: $("left"),   out: $("leftVal"),   fmt: v => v + "°" },
-  right:  { el: $("right"),  out: $("rightVal"),  fmt: v => v + "°" }
-};
-
-function refreshSettingsUI() {
-  for (const k in settingDefs) {
-    const d = settingDefs[k];
-    d.el.value = settings[k];
-    d.out.textContent = d.fmt(settings[k]);
-  }
-}
-
-function reapplySticks() {
-  throttleAxis.set(throttleAxis.get());
-  steerAxis.set(steerAxis.get());
-}
-
-for (const k in settingDefs) {
-  const d = settingDefs[k];
-  d.el.addEventListener("input", () => {
-    settings[k] = Number(d.el.value);
-    d.out.textContent = d.fmt(settings[k]);
-    saveSettings();
-    reapplySticks();   // trim / limits take effect on the servo immediately
+  }).catch(error => {
+    console.error("BLE write error:", error);
+    status("Write failed");
+    setThrottle(0);
   });
 }
-refreshSettingsUI();
 
-function showSettings(show) {
-  $("controlsView").hidden = show;
-  $("settingsView").hidden = !show;
-}
-$("settingsButton").addEventListener("click", () => showSettings(true));
-$("doneButton").addEventListener("click", () => showSettings(false));
-$("resetButton").addEventListener("click", () => {
-  settings = { ...DEFAULTS };
-  saveSettings();
-  refreshSettingsUI();
-  reapplySticks();
-});
-
-/* ---------- buttons ---------- */
-$("stopButton").addEventListener("click", () => {
-  throttleAxis.set(0);
-  tSent = 0;
-  queueWrite("STOP", true);
-});
-$("centreButton").addEventListener("click", () => steerAxis.set(0));
-
-$("fsButton").addEventListener("click", async () => {
+async function connect() {
   try {
-    await document.documentElement.requestFullscreen();
-    if (screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock("landscape");
+    if (!navigator.bluetooth) {
+      throw new Error("Web Bluetooth is not supported by this browser");
     }
-  } catch (err) {
-    console.warn("Fullscreen / orientation lock unavailable:", err);
-  }
-  setTimeout(() => { throttleAxis.refresh(); steerAxis.refresh(); }, 300);
-});
 
-/* ---------- keep screen on ---------- */
-async function keepAwake() {
-  try {
-    if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
-  } catch (err) {
-    console.warn("Wake lock unavailable:", err);
-  }
-}
-
-// Safety: if the page is hidden, stop the motor.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    throttleAxis.set(0);
-    queueWrite("STOP", true);
-  } else if (connected) {
-    keepAwake();
-  }
-});
-
-/* ---------- connection ---------- */
-function handleDisconnect() {
-  connected = false;
-  rxCharacteristic = null;
-  txCharacteristic = null;
-  setStatus("Disconnected");
-  setArmed(false);
-  connectButton.disabled = false;
-  disconnectButton.disabled = true;
-  throttleAxis.set(0);
-  steerAxis.set(0);
-}
-
-async function connectBLE() {
-  if (!navigator.bluetooth) {
-    setStatus("Web Bluetooth unavailable - try Chrome on Android");
-    return;
-  }
-  try {
-    connectButton.disabled = true;
-    setStatus("Choose your forklift...");
+    status("Selecting ESP32...");
 
     device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
+      filters: [{ name: "ESP32-C3-Forklift" }],
       optionalServices: [SERVICE_UUID]
     });
-    device.addEventListener("gattserverdisconnected", handleDisconnect);
 
-    setStatus("Connecting...");
-    const server = await device.gatt.connect();
+    device.addEventListener("gattserverdisconnected", disconnected);
+
+    status("Connecting...");
+
+    server = await device.gatt.connect();
+
     const service = await server.getPrimaryService(SERVICE_UUID);
-    rxCharacteristic = await service.getCharacteristic(RX_UUID);
-    txCharacteristic = await service.getCharacteristic(TX_UUID);
 
-    if (txCharacteristic.properties.notify) {
-      await txCharacteristic.startNotifications();
-      txCharacteristic.addEventListener("characteristicvaluechanged", event => {
-        const text = new TextDecoder().decode(event.target.value).trim();
-        if (text === "ARMED") setArmed(true);
-        else if (text === "LOCKED") setArmed(false);
-      });
-    }
+    rx = await service.getCharacteristic(RX_UUID);
+    tx = await service.getCharacteristic(TX_UUID);
+
+    await tx.startNotifications();
+    tx.addEventListener("characteristicvaluechanged", notification);
 
     connected = true;
-    setStatus("Connected to " + (device.name || "forklift"), true);
+    throttleSent = null;
+    setThrottle(0);
     setArmed(false);
-    disconnectButton.disabled = false;
-    keepAwake();
 
-    throttleAxis.set(0);
-    steerAxis.set(0);
-    tSent = null; sSent = null;
-  } catch (err) {
-    console.error(err);
-    setStatus("Connection failed: " + err.message);
-    connectButton.disabled = false;
-    connected = false;
+    $("connectButton").disabled = true;
+    $("disconnectButton").disabled = false;
+
+    status("Connected", true);
+
+    // Establish zero throttle before arming.
+    sendCommand("T:0");
+
+  } catch (error) {
+    console.error(error);
+    status(error.message || "Connection failed");
+    disconnected();
   }
 }
 
-connectButton.addEventListener("click", connectBLE);
-disconnectButton.addEventListener("click", () => {
-  if (device && device.gatt.connected) device.gatt.disconnect();
+function notification(event) {
+  const message = new TextDecoder().decode(event.target.value).trim();
+
+  if (message === "ARMED") {
+    setArmed(true);
+  }
+
+  if (message === "LOCKED") {
+    setArmed(false);
+    setThrottle(0);
+  }
+}
+
+function disconnected() {
+  connected = false;
+  rx = null;
+  tx = null;
+  server = null;
+
+  throttleSent = null;
+  setThrottle(0);
+  setArmed(false);
+
+  $("connectButton").disabled = false;
+  $("disconnectButton").disabled = true;
+
+  status("Disconnected");
+}
+
+function disconnect() {
+  setThrottle(0);
+
+  if (connected) {
+    sendCommand("STOP");
+  }
+
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+  }
+
+  disconnected();
+}
+
+// Throttle input
+$("throttle").addEventListener("input", event => {
+  setThrottle(event.target.value);
+});
+
+// Return to zero when the user releases the slider.
+function releaseThrottle() {
+  $("throttle").value = 0;
+  setThrottle(0);
+}
+
+$("throttle").addEventListener("pointerup", releaseThrottle);
+$("throttle").addEventListener("pointercancel", releaseThrottle);
+$("throttle").addEventListener("touchend", releaseThrottle);
+$("throttle").addEventListener("change", () => {
+  // Also protects against slider changes made without a pointer.
+  if (!connected) releaseThrottle();
+});
+
+$("stopButton").addEventListener("click", () => {
+  $("throttle").value = 0;
+  setThrottle(0);
+  sendCommand("STOP");
+});
+
+$("connectButton").addEventListener("click", connect);
+$("disconnectButton").addEventListener("click", disconnect);
+
+// Send throttle updates at approximately 25 Hz.
+setInterval(() => {
+  if (!connected) return;
+
+  if (throttleTarget !== throttleSent) {
+    sendCommand("T:" + throttleTarget);
+    throttleSent = throttleTarget;
+  }
+}, 40);
+
+// Heartbeat keeps the ESP32 failsafe satisfied.
+setInterval(() => {
+  if (!connected) return;
+
+  sendCommand("PING");
+}, 300);
+
+// Stop if the page is hidden.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    $("throttle").value = 0;
+    setThrottle(0);
+    sendCommand("STOP");
+  }
 });
 </script>
+
 </body>
 </html>
