@@ -1,10 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#13296e">
-<title>ESP32 ESC Controller</title>
+<title>Air Control</title>
 
 <style>
 :root {
@@ -14,6 +15,8 @@
   --accent: #e69635;
   --danger: #c22154;
   --muted: #aab3c0;
+  --light: #ffffff;
+  --dark: #0b1947;
 }
 
 * {
@@ -25,11 +28,12 @@ body {
   margin: 0;
   height: 100dvh;
   background: var(--bg);
-  color: white;
+  color: var(--light);
   font-family: Arial, sans-serif;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  user-select: none;
 }
 
 header {
@@ -37,46 +41,23 @@ header {
   align-items: center;
   gap: 10px;
   padding: 12px;
-  background: var(--panel);
+  background: #10235d;
+  border-bottom: 1px solid #29458d;
 }
 
 h1 {
-  font-size: 15px;
-  letter-spacing: 1px;
+  font-size: 16px;
+  letter-spacing: 2px;
   margin: 0;
-}
-
-#status {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .spacer {
   flex: 1;
 }
 
-button {
-  border: none;
-  border-radius: 9px;
-  padding: 11px 15px;
-  font-weight: bold;
-  background: var(--accent);
-  color: #10151b;
-}
-
-button.secondary {
-  background: #46505e;
-  color: white;
-}
-
-button.stop {
-  background: var(--danger);
-  font-size: 22px;
-  padding: 18px 35px;
-}
-
-button:disabled {
-  opacity: 0.4;
+#status {
+  color: var(--muted);
+  font-size: 11px;
 }
 
 #dot {
@@ -87,98 +68,227 @@ button:disabled {
 }
 
 #dot.connected {
-  background: var(--accent);
+  background: #55d69e;
 }
 
 #armStatus {
-  padding: 5px 10px;
+  padding: 5px 9px;
   border-radius: 20px;
-  background: #5a4420;
-  color: #f3b45c;
-  font-size: 11px;
+  background: #59451e;
+  color: #f3bd6b;
+  font-size: 10px;
+  font-weight: bold;
 }
 
 #armStatus.armed {
   background: #1f4d3a;
-  color: var(--accent);
+  color: #55d69e;
+}
+
+button {
+  border: none;
+  border-radius: 9px;
+  padding: 11px 14px;
+  background: var(--accent);
+  color: #13296e;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+.secondary {
+  background: #29458d;
+  color: white;
 }
 
 main {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 45px;
-  padding: 15px;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 14px;
 }
 
-.throttleArea {
+.panel {
+  background: #10235d;
+  border: 1px solid #29458d;
+  border-radius: 15px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 15px;
-}
-
-.track {
-  height: min(65dvh, 350px);
-  width: 100px;
-  border-radius: 50px;
-  background: var(--panel);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-input[type="range"] {
-  appearance: slider-vertical;
-  writing-mode: vertical-lr;
-  direction: rtl;
-  width: 65px;
-  height: 90%;
-  accent-color: var(--accent);
-  touch-action: none;
-}
-
-.readout {
-  font-size: 38px;
-  font-weight: bold;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
+  min-height: 0;
 }
 
 .label {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 2px;
+  font-weight: bold;
 }
 
-.controls {
+.value {
+  font-size: 36px;
+  font-weight: bold;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin: 7px 0;
+}
+
+.throttleTrack {
+  flex: 1;
+  min-height: 120px;
+  width: 100px;
+  max-width: 100%;
+  margin: 10px 0;
+  background: var(--dark);
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #29458d;
+}
+
+#throttle {
+  appearance: slider-vertical;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 90%;
+  width: 65px;
+  accent-color: var(--accent);
+  touch-action: none;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.presets button {
+  padding: 10px 2px;
+  font-size: 11px;
+  background: #29458d;
+  color: white;
+}
+
+.presets button.active {
+  background: var(--accent);
+  color: #13296e;
+}
+
+.limitArea {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.limitArea input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.limitText {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.steerArea {
+  width: 100%;
+  flex: 1;
+  min-height: 100px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 20px;
+  justify-content: center;
+}
+
+.steerLabels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+
+#steering {
+  width: 100%;
+  accent-color: var(--accent);
+  touch-action: none;
+  height: 45px;
+}
+
+.steerValue {
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  margin-top: 15px;
+}
+
+.centreButton {
+  width: 100%;
+  margin-top: 12px;
+  background: #29458d;
+  color: white;
+}
+
+.stopButton {
+  background: var(--danger);
+  color: white;
+  font-size: 19px;
+  letter-spacing: 2px;
+  padding: 17px;
+  width: calc(100% - 28px);
+  margin: 0 14px 14px;
+  border-radius: 12px;
 }
 
 .note {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   text-align: center;
-  max-width: 220px;
+  margin-top: 10px;
 }
 
 @media (orientation: portrait) {
   main {
-    gap: 15px;
+    grid-template-columns: 1fr 1fr;
+    padding: 9px;
+    gap: 8px;
   }
 
-  .track {
-    height: 55dvh;
-    width: 85px;
+  .panel {
+    padding: 9px;
+  }
+
+  .throttleTrack {
+    width: 75px;
+  }
+
+  .value {
+    font-size: 29px;
   }
 
   header {
-    flex-wrap: wrap;
+    gap: 6px;
+    padding: 9px;
+  }
+
+  h1 {
+    font-size: 13px;
+  }
+
+  header button {
+    padding: 9px;
+    font-size: 10px;
   }
 }
 </style>
@@ -187,7 +297,7 @@ input[type="range"] {
 <body>
 
 <header>
-  <h1>ESC CONTROLLER</h1>
+  <h1>AIR CONTROL</h1>
   <span id="dot"></span>
   <span id="status">Disconnected</span>
   <span id="armStatus">LOCKED</span>
@@ -200,10 +310,14 @@ input[type="range"] {
 
 <main>
 
-  <section class="throttleArea">
-    <div class="label">FORWARD THROTTLE</div>
+  <!-- THROTTLE -->
+  <section class="panel">
 
-    <div class="track">
+    <div class="label">THROTTLE</div>
+
+    <div class="value" id="throttleValue">0%</div>
+
+    <div class="throttleTrack">
       <input
         id="throttle"
         type="range"
@@ -214,59 +328,181 @@ input[type="range"] {
       >
     </div>
 
-    <div class="readout" id="throttleValue">0%</div>
-    <div class="label">RELEASE TO STOP</div>
-  </section>
+    <div class="label">PRESETS</div>
 
-  <section class="controls">
-    <button class="stop" id="stopButton">STOP</button>
+    <div class="presets">
+      <button data-throttle="25">25%</button>
+      <button data-throttle="50">50%</button>
+      <button data-throttle="75">75%</button>
+      <button data-throttle="100">100%</button>
+    </div>
+
+    <div class="limitArea">
+      <div class="limitText">
+        <span>MAXIMUM THROTTLE</span>
+        <span id="limitValue">100%</span>
+      </div>
+
+      <input
+        id="throttleLimit"
+        type="range"
+        min="10"
+        max="100"
+        value="100"
+        step="5"
+      >
+    </div>
 
     <div class="note">
-      Keep throttle at zero when connecting.
-      Wait for the ESC to arm before applying throttle.
+      Sticky throttle · stays where selected
     </div>
+
+  </section>
+
+  <!-- STEERING -->
+  <section class="panel">
+
+    <div class="label">STEERING</div>
+
+    <div class="value" id="steeringValue">CENTRE</div>
+
+    <div class="steerArea">
+
+      <div class="steerLabels">
+        <span>LEFT</span>
+        <span>RIGHT</span>
+      </div>
+
+      <input
+        id="steering"
+        type="range"
+        min="0"
+        max="180"
+        value="90"
+        step="1"
+      >
+
+      <div class="steerValue" id="steeringDegrees">
+        90°
+      </div>
+
+    </div>
+
+    <button class="centreButton" id="centreButton">
+      CENTRE STEERING
+    </button>
+
+    <div class="note">
+      Returns to centre when released
+    </div>
+
   </section>
 
 </main>
 
-<script>
-const SERVICE_UUID = "12345678-1234-1234-1234-123456789200";
-const RX_UUID      = "12345678-1234-1234-1234-123456789201";
-const TX_UUID      = "12345678-1234-1234-1234-123456789202";
+<button class="stopButton" id="stopButton">
+  STOP MOTOR
+</button>
 
-const $ = id => document.getElementById(id);
+<script>
+
+// ---------------- BLE CONFIGURATION ----------------
+
+const SERVICE_UUID =
+  "12345678-1234-1234-1234-123456789200";
+
+const RX_UUID =
+  "12345678-1234-1234-1234-123456789201";
+
+const TX_UUID =
+  "12345678-1234-1234-1234-123456789202";
+
+// ---------------- VARIABLES ----------------
 
 let device = null;
 let server = null;
 let rx = null;
 let tx = null;
+
 let connected = false;
 
 let throttleTarget = 0;
 let throttleSent = null;
+
+let steeringTarget = 90;
+let steeringSent = null;
+
+let throttleLimit = 100;
+
 let writeQueue = Promise.resolve();
 
-function status(message, isConnected = false) {
+// ---------------- UI ----------------
+
+const $ = id => document.getElementById(id);
+
+function updateStatus(message, isConnected = false) {
   $("status").textContent = message;
   $("dot").classList.toggle("connected", isConnected);
 }
 
 function setArmed(armed) {
-  $("armStatus").textContent = armed ? "ARMED" : "LOCKED";
+  $("armStatus").textContent =
+    armed ? "ARMED" : "LOCKED";
+
   $("armStatus").classList.toggle("armed", armed);
 }
 
 function setThrottle(value) {
-  throttleTarget = Math.max(0, Math.min(100, Number(value)));
-  $("throttleValue").textContent = throttleTarget + "%";
+
+  throttleTarget = Math.max(
+    0,
+    Math.min(throttleLimit, Number(value))
+  );
+
+  $("throttle").value = throttleTarget;
+
+  $("throttleValue").textContent =
+    throttleTarget + "%";
+
+  document.querySelectorAll("[data-throttle]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      Number(button.dataset.throttle) === throttleTarget
+    );
+  });
 }
 
+function setSteering(value) {
+
+  steeringTarget = Math.max(
+    0,
+    Math.min(180, Number(value))
+  );
+
+  $("steering").value = steeringTarget;
+
+  $("steeringDegrees").textContent =
+    steeringTarget + "°";
+
+  if (steeringTarget < 85) {
+    $("steeringValue").textContent = "LEFT";
+  } else if (steeringTarget > 95) {
+    $("steeringValue").textContent = "RIGHT";
+  } else {
+    $("steeringValue").textContent = "CENTRE";
+  }
+}
+
+// ---------------- BLE WRITING ----------------
+
 function sendCommand(message) {
+
   if (!connected || !rx) return;
 
   const bytes = new TextEncoder().encode(message);
 
   writeQueue = writeQueue.then(async () => {
+
     if (!connected || !rx) return;
 
     if (rx.writeValueWithoutResponse) {
@@ -274,62 +510,85 @@ function sendCommand(message) {
     } else {
       await rx.writeValue(bytes);
     }
+
   }).catch(error => {
     console.error("BLE write error:", error);
-    status("Write failed");
-    setThrottle(0);
+    updateStatus("Write failed");
   });
 }
 
+// ---------------- CONNECTION ----------------
+
 async function connect() {
+
   try {
+
     if (!navigator.bluetooth) {
-      throw new Error("Web Bluetooth is not supported by this browser");
+      throw new Error("Web Bluetooth not supported");
     }
 
-    status("Selecting ESP32...");
+    updateStatus("Selecting ESP32...");
 
     device = await navigator.bluetooth.requestDevice({
-      filters: [{ name: "ESP32-C3-Forklift" }],
+      filters: [
+        { name: "ESP32-C3-Vehicle" }
+      ],
       optionalServices: [SERVICE_UUID]
     });
 
-    device.addEventListener("gattserverdisconnected", disconnected);
+    device.addEventListener(
+      "gattserverdisconnected",
+      disconnected
+    );
 
-    status("Connecting...");
+    updateStatus("Connecting...");
 
     server = await device.gatt.connect();
 
-    const service = await server.getPrimaryService(SERVICE_UUID);
+    const service =
+      await server.getPrimaryService(SERVICE_UUID);
 
     rx = await service.getCharacteristic(RX_UUID);
     tx = await service.getCharacteristic(TX_UUID);
 
     await tx.startNotifications();
-    tx.addEventListener("characteristicvaluechanged", notification);
+
+    tx.addEventListener(
+      "characteristicvaluechanged",
+      notification
+    );
 
     connected = true;
+
     throttleSent = null;
+    steeringSent = null;
+
     setThrottle(0);
+    setSteering(90);
     setArmed(false);
 
     $("connectButton").disabled = true;
     $("disconnectButton").disabled = false;
 
-    status("Connected", true);
+    updateStatus("Connected", true);
 
-    // Establish zero throttle before arming.
     sendCommand("T:0");
+    sendCommand("S:90");
 
   } catch (error) {
+
     console.error(error);
-    status(error.message || "Connection failed");
+
+    updateStatus(error.message || "Connection failed");
+
     disconnected();
   }
 }
 
 function notification(event) {
-  const message = new TextDecoder().decode(event.target.value).trim();
+
+  const message =
+    new TextDecoder().decode(event.target.value).trim();
 
   if (message === "ARMED") {
     setArmed(true);
@@ -342,27 +601,34 @@ function notification(event) {
 }
 
 function disconnected() {
+
   connected = false;
+
   rx = null;
   tx = null;
   server = null;
 
   throttleSent = null;
+  steeringSent = null;
+
   setThrottle(0);
+  setSteering(90);
   setArmed(false);
 
   $("connectButton").disabled = false;
   $("disconnectButton").disabled = true;
 
-  status("Disconnected");
+  updateStatus("Disconnected");
 }
 
 function disconnect() {
-  setThrottle(0);
 
   if (connected) {
     sendCommand("STOP");
   }
+
+  setThrottle(0);
+  setSteering(90);
 
   if (device && device.gatt.connected) {
     device.gatt.disconnect();
@@ -371,59 +637,120 @@ function disconnect() {
   disconnected();
 }
 
-// Throttle input
+// ---------------- THROTTLE ----------------
+
+// Sticky slider: deliberately does NOT return to zero.
 $("throttle").addEventListener("input", event => {
   setThrottle(event.target.value);
 });
 
-// Return to zero when the user releases the slider.
-function releaseThrottle() {
-  $("throttle").value = 0;
-  setThrottle(0);
+// Preset buttons.
+document.querySelectorAll("[data-throttle]").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    setThrottle(
+      Number(button.dataset.throttle)
+    );
+
+  });
+
+});
+
+// Maximum throttle adjustment.
+$("throttleLimit").addEventListener("input", event => {
+
+  throttleLimit = Number(event.target.value);
+
+  $("limitValue").textContent =
+    throttleLimit + "%";
+
+  setThrottle(
+    Math.min(throttleTarget, throttleLimit)
+  );
+
+});
+
+// ---------------- STEERING ----------------
+
+$("steering").addEventListener("input", event => {
+  setSteering(event.target.value);
+});
+
+// Spring-return steering.
+function centreSteering() {
+  setSteering(90);
 }
 
-$("throttle").addEventListener("pointerup", releaseThrottle);
-$("throttle").addEventListener("pointercancel", releaseThrottle);
-$("throttle").addEventListener("touchend", releaseThrottle);
-$("throttle").addEventListener("change", () => {
-  // Also protects against slider changes made without a pointer.
-  if (!connected) releaseThrottle();
-});
+$("steering").addEventListener("pointerup", centreSteering);
+$("steering").addEventListener("pointercancel", centreSteering);
+$("steering").addEventListener("touchend", centreSteering);
+
+$("centreButton").addEventListener(
+  "click",
+  centreSteering
+);
+
+// ---------------- STOP ----------------
 
 $("stopButton").addEventListener("click", () => {
-  $("throttle").value = 0;
+
   setThrottle(0);
+
   sendCommand("STOP");
+
 });
 
+// ---------------- BUTTONS ----------------
+
 $("connectButton").addEventListener("click", connect);
+
 $("disconnectButton").addEventListener("click", disconnect);
 
-// Send throttle updates at approximately 25 Hz.
+// ---------------- CONTROL LOOP ----------------
+
+// Send changed values at 25Hz.
 setInterval(() => {
+
   if (!connected) return;
 
   if (throttleTarget !== throttleSent) {
+
     sendCommand("T:" + throttleTarget);
+
     throttleSent = throttleTarget;
   }
+
+  if (steeringTarget !== steeringSent) {
+
+    sendCommand("S:" + steeringTarget);
+
+    steeringSent = steeringTarget;
+  }
+
 }, 40);
 
-// Heartbeat keeps the ESP32 failsafe satisfied.
+// BLE heartbeat.
 setInterval(() => {
+
   if (!connected) return;
 
   sendCommand("PING");
+
 }, 300);
 
-// Stop if the page is hidden.
+// Page hidden: stop motor.
 document.addEventListener("visibilitychange", () => {
+
   if (document.hidden) {
-    $("throttle").value = 0;
+
     setThrottle(0);
+
     sendCommand("STOP");
   }
+
 });
+
 </script>
 
 </body>
